@@ -1,0 +1,660 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f172a" />
+  <title>QR PC Kontrol — Telefon</title>
+  <link rel="manifest" href="/manifest.json" />
+  <style>
+    :root {
+      --bg: #090d16;
+      --surface: #111827;
+      --surface-2: #1e293b;
+      --border: #263246;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-dark: #0284c7;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100dvh;
+    }
+    .app { max-width: 540px; margin: 0 auto; padding: 14px 14px 32px; }
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+    .brand { font-size: 1.15rem; font-weight: 700; letter-spacing: -0.02em; }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+    .badge.live { color: #86efac; border-color: rgba(34,197,94,0.45); background: rgba(34,197,94,0.12); }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+    .badge.live .dot { background: var(--ok); box-shadow: 0 0 8px var(--ok); }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+    .card-title {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--muted);
+      margin: 0 0 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .hidden { display: none !important; }
+
+    /* QR Scanner */
+    .scanner-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      max-height: 330px;
+      background: #020617;
+      border-radius: 14px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    #scannerVideo {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    .scan-frame {
+      position: absolute;
+      width: 68%;
+      height: 68%;
+      border: 2px solid rgba(56, 189, 248, 0.9);
+      border-radius: 16px;
+      box-shadow: 0 0 0 999px rgba(2, 6, 23, 0.45);
+      pointer-events: none;
+    }
+    .btn {
+      border: none;
+      border-radius: 12px;
+      padding: 12px 14px;
+      font-size: 0.92rem;
+      font-weight: 600;
+      cursor: pointer;
+      color: #fff;
+      background: var(--accent-dark);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: transform 0.08s ease, opacity 0.15s ease;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn.secondary { background: var(--surface-2); border: 1px solid var(--border); color: var(--text); }
+    .btn.ok { background: #15803d; }
+    .btn.warn { background: #b45309; }
+    .btn.danger { background: #b91c1c; }
+    .btn.full { width: 100%; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .stack { display: flex; flex-direction: column; gap: 8px; }
+
+    input[type="text"], select {
+      width: 100%;
+      padding: 11px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #0b1120;
+      color: var(--text);
+      font-size: 0.95rem;
+    }
+
+    /* Live Screen */
+    .screen-box {
+      position: relative;
+      background: #020617;
+      border-radius: 12px;
+      overflow: hidden;
+      min-height: 190px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid var(--border);
+    }
+    #screenImg {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+    .screen-placeholder {
+      color: var(--muted);
+      font-size: 0.88rem;
+      padding: 20px;
+      text-align: center;
+    }
+
+    /* Stats */
+    .stats-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .stat {
+      background: #0b1120;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px;
+      text-align: center;
+    }
+    .stat .val { font-size: 1rem; font-weight: 700; color: var(--accent); }
+    .stat .lbl { font-size: 0.72rem; color: var(--muted); }
+
+    /* Window list */
+    .win-list {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      max-height: 240px;
+      overflow-y: auto;
+    }
+    .win-list li {
+      padding: 9px 10px;
+      border-radius: 8px;
+      background: #0b1120;
+      border: 1px solid var(--border);
+      font-size: 0.84rem;
+      margin-bottom: 6px;
+      word-break: break-word;
+    }
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 18px;
+      transform: translateX(-50%);
+      background: #1e293b;
+      color: #f8fafc;
+      border: 1px solid var(--border);
+      padding: 10px 14px;
+      border-radius: 999px;
+      font-size: 0.84rem;
+      z-index: 9999;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.45);
+      max-width: 90vw;
+      text-align: center;
+    }
+    .note { font-size: 0.76rem; color: var(--muted); line-height: 1.4; margin-top: 8px; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="brand">QR PC Kontrol</div>
+      <div id="statusBadge" class="badge"><span class="dot"></span><span id="statusText">Bağlı değil</span></div>
+    </header>
+
+    <!-- 1. QR OKUYUCU & EŞLEŞME EKRANI -->
+    <section id="pairView">
+      <div class="card">
+        <div class="card-title"><span>1. PC Ekranındaki QR Kodu Okutun</span></div>
+        <div class="scanner-wrap">
+          <video id="scannerVideo" playsinline muted></video>
+          <div id="scanFrame" class="scan-frame hidden"></div>
+          <div id="scanPlaceholder" class="screen-placeholder">
+            Canlı kamerayı başlatın veya QR fotoğrafı çekin.
+          </div>
+        </div>
+        <div class="grid-2" style="margin-top: 10px;">
+          <button id="startScanBtn" class="btn">Kamerayı Aç</button>
+          <label class="btn secondary" style="margin:0;">
+            Fotoğrafla Oku
+            <input id="qrFileInput" type="file" accept="image/*" capture="environment" class="hidden" />
+          </label>
+        </div>
+        <p class="note">
+          İpucu: Telefon kamerası canlı akışı açmazsa (tarayıcı HTTP kısıtlaması),
+          <strong>Fotoğrafla Oku</strong> düğmesini veya PC'deki 6 haneli PIN kodunu kullanabilirsiniz.
+        </p>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span>2. PIN ile Hızlı Eşleşme (Yedek)</span></div>
+        <div class="stack">
+          <input id="serverInput" type="text" placeholder="PC adresi (boş bırakılırsa bu adres kullanılır)" />
+          <input id="pinInput" type="text" inputmode="numeric" maxlength="6" placeholder="PC ekranındaki 6 haneli PIN" />
+          <input id="deviceNameInput" type="text" placeholder="Cihaz adı (örn. Telefonum)" />
+          <button id="pinPairBtn" class="btn ok full">Bağlan</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. CANLI KONTROL PANELİ -->
+    <section id="controlView" class="hidden">
+      <div class="card">
+        <div class="card-title">
+          <span id="hostTitle">Bilgisayar Ekranı</span>
+          <button id="fullscreenBtn" class="btn secondary" style="padding:5px 10px;font-size:0.75rem;">Tam Ekran</button>
+        </div>
+        <div class="screen-box">
+          <img id="screenImg" class="hidden" alt="Canlı PC Ekranı" />
+          <div id="screenPlaceholder" class="screen-placeholder">Canlı ekran görüntüsü bekleniyor...</div>
+        </div>
+        <div class="grid-2" style="margin-top: 10px;">
+          <button id="toggleStreamBtn" class="btn secondary">Yayını Duraklat</button>
+          <select id="qualitySelect">
+            <option value="640|50|2">Hızlı (640p / 2 FPS)</option>
+            <option value="960|60|3" selected>Dengeli (960p / 3 FPS)</option>
+            <option value="1280|70|4">Net (1280p / 4 FPS)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span>Kilit ve Güç Kontrolleri</span></div>
+        <div class="grid-2">
+          <button id="lockOverlayBtn" class="btn warn">Ekranı Kilitle (Uyg.)</button>
+          <button id="unlockOverlayBtn" class="btn ok">Kilidi Aç (Uyg.)</button>
+          <button id="lockOsBtn" class="btn secondary">OS Oturumu Kilitle</button>
+          <button id="wakeBtn" class="btn secondary">Ekranı Uyandır</button>
+          <button id="sleepBtn" class="btn secondary">Uyku Modu</button>
+          <button id="disconnectBtn" class="btn danger">Bağlantıyı Kes</button>
+        </div>
+        <p class="note">
+          <strong>Not:</strong> İşletim sistemleri güvenlik gereği şifreli oturum kilidini uzaktan şifresiz açmaya izin vermez.
+          <strong>Uygulama Kilidi</strong> ise PC ekranını anında kilitler ve tek dokunuşla açar.
+        </p>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span>Sistem Durumu ve Açık Pencereler</span></div>
+        <div class="stats-row">
+          <div class="stat"><div id="cpuVal" class="val">--%</div><div class="lbl">CPU</div></div>
+          <div class="stat"><div id="ramVal" class="val">--%</div><div class="lbl">RAM</div></div>
+          <div class="stat"><div id="battVal" class="val">--</div><div class="lbl">Pil</div></div>
+        </div>
+        <ul id="windowList" class="win-list">
+          <li>Açık pencere listesi bekleniyor...</li>
+        </ul>
+      </div>
+    </section>
+  </div>
+
+  <canvas id="decodeCanvas" class="hidden"></canvas>
+  <div id="toast" class="toast hidden"></div>
+
+  <!-- jsQR fallback library for browsers without BarcodeDetector -->
+  <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js" defer></script>
+  <script>
+    const els = {
+      pairView: document.getElementById('pairView'),
+      controlView: document.getElementById('controlView'),
+      statusBadge: document.getElementById('statusBadge'),
+      statusText: document.getElementById('statusText'),
+      scannerVideo: document.getElementById('scannerVideo'),
+      scanFrame: document.getElementById('scanFrame'),
+      scanPlaceholder: document.getElementById('scanPlaceholder'),
+      startScanBtn: document.getElementById('startScanBtn'),
+      qrFileInput: document.getElementById('qrFileInput'),
+      serverInput: document.getElementById('serverInput'),
+      pinInput: document.getElementById('pinInput'),
+      deviceNameInput: document.getElementById('deviceNameInput'),
+      pinPairBtn: document.getElementById('pinPairBtn'),
+      hostTitle: document.getElementById('hostTitle'),
+      screenImg: document.getElementById('screenImg'),
+      screenPlaceholder: document.getElementById('screenPlaceholder'),
+      fullscreenBtn: document.getElementById('fullscreenBtn'),
+      toggleStreamBtn: document.getElementById('toggleStreamBtn'),
+      qualitySelect: document.getElementById('qualitySelect'),
+      lockOverlayBtn: document.getElementById('lockOverlayBtn'),
+      unlockOverlayBtn: document.getElementById('unlockOverlayBtn'),
+      lockOsBtn: document.getElementById('lockOsBtn'),
+      wakeBtn: document.getElementById('wakeBtn'),
+      sleepBtn: document.getElementById('sleepBtn'),
+      disconnectBtn: document.getElementById('disconnectBtn'),
+      cpuVal: document.getElementById('cpuVal'),
+      ramVal: document.getElementById('ramVal'),
+      battVal: document.getElementById('battVal'),
+      windowList: document.getElementById('windowList'),
+      decodeCanvas: document.getElementById('decodeCanvas'),
+      toast: document.getElementById('toast'),
+    };
+
+    let state = {
+      baseUrl: localStorage.getItem('qr_pc_base') || window.location.origin,
+      sessionToken: localStorage.getItem('qr_pc_session') || '',
+      ws: null,
+      streamEnabled: true,
+      scanStream: null,
+      scanTimer: null,
+      lastBlobUrl: null,
+    };
+
+    function showToast(msg, ms = 2600) {
+      els.toast.textContent = msg;
+      els.toast.classList.remove('hidden');
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => els.toast.classList.add('hidden'), ms);
+    }
+
+    function setConnectedUI(connected, label) {
+      if (connected) {
+        els.pairView.classList.add('hidden');
+        els.controlView.classList.remove('hidden');
+        els.statusBadge.classList.add('live');
+        els.statusText.textContent = label || 'CANLI';
+      } else {
+        els.pairView.classList.remove('hidden');
+        els.controlView.classList.add('hidden');
+        els.statusBadge.classList.remove('live');
+        els.statusText.textContent = label || 'Bağlı değil';
+      }
+    }
+
+    function stopScanner() {
+      if (state.scanTimer) {
+        clearInterval(state.scanTimer);
+        state.scanTimer = null;
+      }
+      if (state.scanStream) {
+        state.scanStream.getTracks().forEach((t) => t.stop());
+        state.scanStream = null;
+      }
+      els.scannerVideo.srcObject = null;
+      els.scanFrame.classList.add('hidden');
+      els.scanPlaceholder.classList.remove('hidden');
+      els.startScanBtn.textContent = 'Kamerayı Aç';
+    }
+
+    function parseQrPayload(raw) {
+      const text = String(raw || '').trim();
+      if (!text) return null;
+      try {
+        const u = new URL(text);
+        const token = u.searchParams.get('pair');
+        if (token) return { baseUrl: u.origin, token };
+      } catch (_) {}
+      if (text.length >= 16) {
+        return { baseUrl: els.serverInput.value.trim() || window.location.origin, token: text };
+      }
+      return null;
+    }
+
+    async function decodeFromCanvas(canvas) {
+      if ('BarcodeDetector' in window) {
+        try {
+          const detector = new BarcodeDetector({ formats: ['qr_code'] });
+          const codes = await detector.detect(canvas);
+          if (codes.length > 0 && codes[0].rawValue) return codes[0].rawValue;
+        } catch (_) {}
+      }
+      if (window.jsQR) {
+        const ctx = canvas.getContext('2d');
+        const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+        const code = window.jsQR(imgData.data, imgData.width, imgData.height);
+        if (code && code.data) return code.data;
+      }
+      return null;
+    }
+
+    async function startScanner() {
+      if (state.scanStream) {
+        stopScanner();
+        return;
+      }
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        showToast('Canlı kamera bu bağlantıda engelli. "Fotoğrafla Oku" veya PIN kullanın.');
+        return;
+      }
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: 'environment' },
+          audio: false,
+        });
+        state.scanStream = stream;
+        els.scannerVideo.srcObject = stream;
+        await els.scannerVideo.play();
+        els.scanFrame.classList.remove('hidden');
+        els.scanPlaceholder.classList.add('hidden');
+        els.startScanBtn.textContent = 'Kamerayı Kapat';
+
+        state.scanTimer = setInterval(async () => {
+          if (!els.scannerVideo.videoWidth) return;
+          const canvas = els.decodeCanvas;
+          canvas.width = els.scannerVideo.videoWidth;
+          canvas.height = els.scannerVideo.videoHeight;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(els.scannerVideo, 0, 0, canvas.width, canvas.height);
+          const raw = await decodeFromCanvas(canvas);
+          if (raw) {
+            const parsed = parseQrPayload(raw);
+            if (parsed) {
+              stopScanner();
+              await pairWithPC(parsed.baseUrl, { token: parsed.token });
+            }
+          }
+        }, 350);
+      } catch (err) {
+        showToast('Kamera izni alınamadı: ' + (err.message || err));
+      }
+    }
+
+    async function handleQrFile(file) {
+      if (!file) return;
+      const img = new Image();
+      img.onload = async () => {
+        const canvas = els.decodeCanvas;
+        canvas.width = img.width;
+        canvas.height = img.height;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0);
+        const raw = await decodeFromCanvas(canvas);
+        const parsed = parseQrPayload(raw);
+        if (parsed) {
+          await pairWithPC(parsed.baseUrl, { token: parsed.token });
+        } else {
+          showToast('Fotoğrafta geçerli QR kod bulunamadı.');
+        }
+      };
+      img.src = URL.createObjectURL(file);
+    }
+
+    async function pairWithPC(baseUrl, credentials) {
+      const cleanBase = String(baseUrl || window.location.origin).replace(/\/+$/, '');
+      const deviceName = els.deviceNameInput.value.trim() || navigator.platform || 'Telefon';
+      try {
+        showToast('PC ile eşleştiriliyor...');
+        const res = await fetch(`${cleanBase}/api/pair`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ ...credentials, device_name: deviceName }),
+        });
+        const data = await res.json();
+        if (!res.ok || !data.ok) {
+          showToast(data.error || 'Eşleşme başarısız.');
+          return;
+        }
+        state.baseUrl = cleanBase;
+        state.sessionToken = data.session_token;
+        localStorage.setItem('qr_pc_base', state.baseUrl);
+        localStorage.setItem('qr_pc_session', state.sessionToken);
+        els.hostTitle.textContent = data.hostname || 'Bağlı Bilgisayar';
+        // Remove pair token from address bar cleanly
+        if (window.location.search.includes('pair=')) {
+          window.history.replaceState({}, '', '/mobile');
+        }
+        setConnectedUI(true, 'CANLI');
+        showToast('Bağlantı kuruldu!');
+        connectWebSocket();
+      } catch (err) {
+        showToast('PC sunucusuna ulaşılamadı. Aynı Wi-Fi ağında olduğunuzdan emin olun.');
+      }
+    }
+
+    function connectWebSocket() {
+      if (state.ws) {
+        try { state.ws.close(); } catch (_) {}
+      }
+      const wsBase = state.baseUrl.replace(/^http/i, 'ws');
+      const wsUrl = `${wsBase}/ws?token=${encodeURIComponent(state.sessionToken)}`;
+      const ws = new WebSocket(wsUrl);
+      ws.binaryType = 'blob';
+      state.ws = ws;
+
+      ws.onopen = () => {
+        setConnectedUI(true, 'CANLI');
+      };
+
+      ws.onmessage = (event) => {
+        if (event.data instanceof Blob) {
+          const url = URL.createObjectURL(event.data);
+          els.screenImg.src = url;
+          els.screenImg.classList.remove('hidden');
+          els.screenPlaceholder.classList.add('hidden');
+          if (state.lastBlobUrl) URL.revokeObjectURL(state.lastBlobUrl);
+          state.lastBlobUrl = url;
+          return;
+        }
+        try {
+          const msg = JSON.parse(event.data);
+          if (msg.type === 'status') {
+            const st = msg.stats || {};
+            els.hostTitle.textContent = `${st.hostname || 'PC'} (${st.time || ''})`;
+            els.cpuVal.textContent = `${st.cpu_percent ?? '--'}%`;
+            els.ramVal.textContent = `${st.ram_percent ?? '--'}%`;
+            els.battVal.textContent = st.battery ? `${st.battery.percent}%${st.battery.plugged ? ' ⚡' : ''}` : 'Masaüstü';
+
+            const wins = Array.isArray(msg.windows) ? msg.windows : [];
+            els.windowList.innerHTML = '';
+            if (wins.length === 0) {
+              const li = document.createElement('li');
+              li.textContent = 'Görünür açık pencere bulunamadı.';
+              els.windowList.appendChild(li);
+            } else {
+              wins.forEach((w) => {
+                const li = document.createElement('li');
+                li.textContent = w.title;
+                els.windowList.appendChild(li);
+              });
+            }
+          } else if (msg.type === 'error') {
+            showToast(msg.message || 'Oturum sonlandı.');
+            resetSession();
+          }
+        } catch (_) {}
+      };
+
+      ws.onclose = () => {
+        if (state.sessionToken) {
+          els.statusBadge.classList.remove('live');
+          els.statusText.textContent = 'Bağlantı koptu';
+        }
+      };
+    }
+
+    async function sendAction(action, extra = {}) {
+      if (!state.sessionToken) return;
+      try {
+        const res = await fetch(`${state.baseUrl}/api/action`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${state.sessionToken}`,
+          },
+          body: JSON.stringify({ action, ...extra }),
+        });
+        const data = await res.json();
+        if (res.status === 401) {
+          showToast('Oturum süresi doldu. Yeniden QR okutun.');
+          resetSession();
+          return;
+        }
+        showToast(data.message || (data.ok ? 'İşlem tamamlandı.' : 'İşlem başarısız.'));
+        if (action === 'disconnect') resetSession();
+      } catch (_) {
+        showToast('Komut gönderilemedi.');
+      }
+    }
+
+    function resetSession() {
+      state.sessionToken = '';
+      localStorage.removeItem('qr_pc_session');
+      if (state.ws) {
+        try { state.ws.close(); } catch (_) {}
+        state.ws = null;
+      }
+      setConnectedUI(false, 'Bağlı değil');
+    }
+
+    // Event bindings
+    els.startScanBtn.addEventListener('click', startScanner);
+    els.qrFileInput.addEventListener('change', (e) => handleQrFile(e.target.files[0]));
+    els.pinPairBtn.addEventListener('click', () => {
+      const pin = els.pinInput.value.trim();
+      const base = els.serverInput.value.trim() || window.location.origin;
+      if (!pin) return showToast('Lütfen 6 haneli PIN girin.');
+      pairWithPC(base, { pin });
+    });
+
+    els.fullscreenBtn.addEventListener('click', () => {
+      if (els.screenImg.requestFullscreen) els.screenImg.requestFullscreen();
+      else if (els.screenImg.webkitRequestFullscreen) els.screenImg.webkitRequestFullscreen();
+    });
+
+    els.toggleStreamBtn.addEventListener('click', () => {
+      state.streamEnabled = !state.streamEnabled;
+      els.toggleStreamBtn.textContent = state.streamEnabled ? 'Yayını Duraklat' : 'Yayını Başlat';
+      sendAction('stream_settings', { enabled: state.streamEnabled });
+    });
+
+    els.qualitySelect.addEventListener('change', () => {
+      const [width, quality, fps] = els.qualitySelect.value.split('|').map(Number);
+      sendAction('stream_settings', { width, quality, fps });
+    });
+
+    els.lockOverlayBtn.addEventListener('click', () => sendAction('lock_overlay'));
+    els.unlockOverlayBtn.addEventListener('click', () => sendAction('unlock_overlay'));
+    els.lockOsBtn.addEventListener('click', () => sendAction('lock_os'));
+    els.wakeBtn.addEventListener('click', () => sendAction('wake_screen'));
+    els.sleepBtn.addEventListener('click', () => sendAction('sleep'));
+    els.disconnectBtn.addEventListener('click', () => sendAction('disconnect'));
+
+    // Auto-pair from QR URL (?pair=...) or resume saved session
+    window.addEventListener('load', () => {
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('/sw.js').catch(() => {});
+      }
+      const params = new URLSearchParams(window.location.search);
+      const pairToken = params.get('pair');
+      if (pairToken) {
+        pairWithPC(window.location.origin, { token: pairToken });
+      } else if (state.sessionToken) {
+        setConnectedUI(true, 'Bağlanıyor...');
+        connectWebSocket();
+      }
+    });
+  </script>
+</body>
+</html>

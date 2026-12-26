@@ -1,0 +1,9 @@
+{
+  "appId": "com.qrpckontrol.app",
+  "appName": "QR PC Kontrol",
+  "webDir": "phone_app",
+  "server": {
+    "androidScheme": "https",
+    "cleartext": true
+  }
+}
