@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#0f172a" />
-  <title>QR PC Kontrol v2 — Telefon</title>
+  <title>QR PC Kontrol v6 (60 FPS)</title>
   <link rel="manifest" href="/manifest.json" />
   <style>
     :root {
@@ -270,7 +270,7 @@
 <body>
   <div class="app">
     <header>
-      <div class="brand">QR PC Kontrol v2</div>
+      <div class="brand">QR PC Kontrol v6</div>
       <div id="statusBadge" class="badge"><span class="dot"></span><span id="statusText">Bağlı değil</span></div>
     </header>
 
@@ -314,7 +314,7 @@
     <section id="controlView" class="hidden">
       <div class="card">
         <div class="card-title">
-          <span id="hostTitle">Bilgisayar Ekranı</span>
+          <span><span id="hostTitle">Bilgisayar Ekranı</span> <small id="fpsBadge" style="color:#22c55e;font-weight:700;margin-left:6px;">-- FPS</small></span>
           <button id="fullscreenBtn" class="btn secondary small">Tam Ekran</button>
         </div>
         <div id="screenBox" class="screen-box">
@@ -330,9 +330,9 @@
             <option value="2">Monitör 2</option>
           </select>
           <select id="qualitySelect" style="padding:7px;font-size:0.78rem;">
-            <option value="640|50|2">Hızlı</option>
-            <option value="1024|60|3" selected>Dengeli</option>
-            <option value="1280|70|4">Net</option>
+            <option value="960|55|30">Hızlı (30 FPS)</option>
+            <option value="1280|75|60" selected>Dengeli (60 FPS)</option>
+            <option value="1920|88|60">Net HD (60 FPS)</option>
           </select>
         </div>
       </div>
@@ -628,14 +628,39 @@
       ws.binaryType = 'blob';
       state.ws = ws;
 
-      ws.onopen = () => setConnectedUI(true, 'CANLI');
+      ws.onopen = () => {
+        setConnectedUI(true, 'CANLI');
+        const [width, quality, fps] = els.qualitySelect.value.split('|').map(Number);
+        sendAction('stream_settings', { width, quality, fps }, true);
+      };
+      let fpsFrames = 0;
+      let fpsLastT = performance.now();
+      let renderingFrame = false;
       ws.onmessage = (event) => {
         if (event.data instanceof Blob) {
+          fpsFrames++;
+          const now = performance.now();
+          if (now - fpsLastT >= 1000) {
+            const fpsEl = document.getElementById('fpsBadge');
+            if (fpsEl) fpsEl.textContent = `${Math.round((fpsFrames * 1000) / (now - fpsLastT))} FPS`;
+            fpsFrames = 0;
+            fpsLastT = now;
+          }
+          if (renderingFrame) return;
+          renderingFrame = true;
           const url = URL.createObjectURL(event.data);
+          const prev = state.lastBlobUrl;
+          els.screenImg.onload = () => {
+            renderingFrame = false;
+            if (prev) URL.revokeObjectURL(prev);
+          };
+          els.screenImg.onerror = () => {
+            renderingFrame = false;
+            URL.revokeObjectURL(url);
+          };
           els.screenImg.src = url;
           els.screenImg.classList.remove('hidden');
           els.screenPlaceholder.classList.add('hidden');
-          if (state.lastBlobUrl) URL.revokeObjectURL(state.lastBlobUrl);
           state.lastBlobUrl = url;
           return;
         }
