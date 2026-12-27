@@ -219,6 +219,35 @@
       right: 12px;
       z-index: 100000;
     }
+    .game-pad {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .dpad {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 5px;
+    }
+    .dpad .empty { visibility: hidden; }
+    .gbtn {
+      background: #1e293b;
+      border: 1px solid #334155;
+      color: #f8fafc;
+      border-radius: 10px;
+      padding: 13px 4px;
+      font-size: 0.86rem;
+      font-weight: 700;
+      text-align: center;
+      user-select: none;
+      touch-action: none;
+    }
+    .gbtn:active, .gbtn.pressed {
+      background: #0284c7;
+      border-color: #38bdf8;
+      transform: scale(0.95);
+    }
     .toast {
       position: fixed;
       left: 50%;
@@ -272,6 +301,13 @@
           <button id="pinPairBtn" class="btn ok full">Bağlan ve Kaydet</button>
         </div>
       </div>
+      <div class="card">
+        <div class="card-title"><span>3. Kapalı PC'yi Aç (Wake-on-LAN)</span></div>
+        <div class="stack">
+          <input id="wolMacInput" type="text" placeholder="Ethernet MAC adresi (örn. AA:BB:CC:DD:EE:FF)" />
+          <button id="wolPairBtn" class="btn ok full">PC'yi Aç</button>
+        </div>
+      </div>
     </section>
 
     <!-- 2. CANLI EKRAN + KONTROL PANELİ -->
@@ -321,19 +357,54 @@
           <button id="scrollDownBtn" class="btn secondary small">▼</button>
         </div>
 
-        <div class="grid-4">
+        <div class="grid-3">
           <button class="btn secondary small" data-key="enter">Enter</button>
           <button class="btn secondary small" data-key="backspace">Sil</button>
-          <button class="btn secondary small" data-key="space">Boşluk</button>
           <button class="btn secondary small" data-key="escape">Esc</button>
+          <button class="btn secondary small" data-key="space">Boşluk</button>
           <button class="btn secondary small" data-key="alt_tab">Alt+Tab</button>
           <button class="btn secondary small" data-key="win_d">Masaüstü</button>
-          <button class="btn secondary small" data-key="vol_down">Ses -</button>
-          <button class="btn secondary small" data-key="vol_up">Ses +</button>
-          <button class="btn secondary small" data-key="vol_mute">Sessiz</button>
-          <button class="btn secondary small" data-key="play_pause">Oynat/Dur</button>
-          <button class="btn secondary small" data-key="prev_track">Önceki</button>
-          <button class="btn secondary small" data-key="next_track">Sonraki</button>
+        </div>
+      </div>
+
+      <!-- OYUN KUMANDASI (WASD + OK + AKSİYON) -->
+      <div class="card">
+        <div class="card-title"><span>Oyun Kontrolü (Basılı Tutmalı)</span></div>
+        <div class="game-pad">
+          <div class="dpad">
+            <span class="empty">.</span>
+            <button class="gbtn" data-hold="w">W</button>
+            <span class="empty">.</span>
+            <button class="gbtn" data-hold="a">A</button>
+            <button class="gbtn" data-hold="s">S</button>
+            <button class="gbtn" data-hold="d">D</button>
+          </div>
+          <div class="dpad">
+            <span class="empty">.</span>
+            <button class="gbtn" data-hold="up">▲</button>
+            <span class="empty">.</span>
+            <button class="gbtn" data-hold="left">◄</button>
+            <button class="gbtn" data-hold="down">▼</button>
+            <button class="gbtn" data-hold="right">►</button>
+          </div>
+        </div>
+        <div class="grid-4" style="margin-bottom:6px;">
+          <button class="gbtn" data-hold="shift">Shift</button>
+          <button class="gbtn" data-hold="ctrl">Ctrl</button>
+          <button class="gbtn" data-hold="space">Zıpla</button>
+          <button class="gbtn" data-hold="e">E</button>
+        </div>
+        <div class="grid-4" style="margin-bottom:6px;">
+          <button class="gbtn" data-hold="r">R</button>
+          <button class="gbtn" data-hold="f">F</button>
+          <button class="gbtn" data-hold="q">Q</button>
+          <button class="gbtn" data-hold="tab">Tab</button>
+        </div>
+        <div class="grid-4">
+          <button class="gbtn" data-hold="1">1</button>
+          <button class="gbtn" data-hold="2">2</button>
+          <button class="gbtn" data-hold="3">3</button>
+          <button class="gbtn" data-hold="4">4</button>
         </div>
       </div>
 
@@ -343,10 +414,10 @@
         <div class="grid-2">
           <button id="lockOverlayBtn" class="btn warn">Ekranı Kilitle</button>
           <button id="unlockOverlayBtn" class="btn ok">Kilidi Aç</button>
-          <button id="lockOsBtn" class="btn secondary">OS Oturumu Kilitle</button>
-          <button id="wakeBtn" class="btn secondary">Ekranı Uyandır</button>
-          <button id="sleepBtn" class="btn secondary">Uyku Modu</button>
-          <button id="disconnectBtn" class="btn danger">Bağlantıyı Kes</button>
+          <button id="wolBtn" class="btn ok">PC'yi Aç (WoL)</button>
+          <button id="shutdownBtn" class="btn danger">PC'yi Kapat</button>
+          <button id="restartBtn" class="btn secondary" style="grid-column: span 2;">Yeniden Başlat</button>
+          <button id="disconnectBtn" class="btn danger" style="grid-column: span 2;">Bağlantıyı Kes</button>
         </div>
       </div>
 
@@ -358,6 +429,7 @@
           <div class="stat"><div id="ramVal" class="val">--%</div><div class="lbl">RAM</div></div>
           <div class="stat"><div id="battVal" class="val">--</div><div class="lbl">Pil</div></div>
         </div>
+        <p id="macInfo" class="note" style="margin:0 0 8px;">MAC (WoL): --</p>
         <ul id="windowList" class="win-list"><li>Açık pencere listesi bekleniyor...</li></ul>
       </div>
     </section>
@@ -400,9 +472,6 @@
       typeSendBtn: document.getElementById('typeSendBtn'),
       lockOverlayBtn: document.getElementById('lockOverlayBtn'),
       unlockOverlayBtn: document.getElementById('unlockOverlayBtn'),
-      lockOsBtn: document.getElementById('lockOsBtn'),
-      wakeBtn: document.getElementById('wakeBtn'),
-      sleepBtn: document.getElementById('sleepBtn'),
       disconnectBtn: document.getElementById('disconnectBtn'),
       cpuVal: document.getElementById('cpuVal'),
       ramVal: document.getElementById('ramVal'),
@@ -578,6 +647,12 @@
             els.cpuVal.textContent = `${st.cpu_percent ?? '--'}%`;
             els.ramVal.textContent = `${st.ram_percent ?? '--'}%`;
             els.battVal.textContent = st.battery ? `${st.battery.percent}%${st.battery.plugged ? ' ⚡' : ''}` : 'Masaüstü';
+            if (st.mac_address) {
+              localStorage.setItem('qr_pc_mac', st.mac_address);
+              document.getElementById('macInfo').textContent = `MAC (WoL): ${st.mac_address}`;
+              const mi = document.getElementById('wolMacInput');
+              if (mi && !mi.value) mi.value = st.mac_address;
+            }
 
             const count = st.monitor_count || 1;
             if (els.monitorSelect.options.length !== count + 1) {
@@ -705,6 +780,29 @@
       btn.addEventListener('click', () => sendInput({ kind: 'key_press', key: btn.dataset.key }));
     });
 
+    // --- Oyun tuşları (basılı tutma: key_down / key_up) ---
+    document.querySelectorAll('[data-hold]').forEach((btn) => {
+      const key = btn.dataset.hold;
+      const down = (e) => {
+        e.preventDefault();
+        if (btn.classList.contains('pressed')) return;
+        btn.classList.add('pressed');
+        sendInput({ kind: 'key_down', key });
+      };
+      const up = (e) => {
+        e.preventDefault();
+        if (!btn.classList.contains('pressed')) return;
+        btn.classList.remove('pressed');
+        sendInput({ kind: 'key_up', key });
+      };
+      btn.addEventListener('touchstart', down, { passive: false });
+      btn.addEventListener('touchend', up, { passive: false });
+      btn.addEventListener('touchcancel', up, { passive: false });
+      btn.addEventListener('mousedown', down);
+      btn.addEventListener('mouseup', up);
+      btn.addEventListener('mouseleave', up);
+    });
+
     // Event bindings
     els.startScanBtn.addEventListener('click', startScanner);
     els.qrFileInput.addEventListener('change', (e) => handleQrFile(e.target.files[0]));
@@ -740,14 +838,36 @@
 
     els.lockOverlayBtn.addEventListener('click', () => sendAction('lock_overlay'));
     els.unlockOverlayBtn.addEventListener('click', () => sendAction('unlock_overlay'));
-    els.lockOsBtn.addEventListener('click', () => sendAction('lock_os'));
-    els.wakeBtn.addEventListener('click', () => sendAction('wake_screen'));
-    els.sleepBtn.addEventListener('click', () => sendAction('sleep'));
+    function triggerWol() {
+      const inputEl = document.getElementById('wolMacInput');
+      const mac = (inputEl && inputEl.value.trim()) || localStorage.getItem('qr_pc_mac') || '';
+      if (!mac) {
+        showToast('Önce PC\'nin MAC adresini girin (veya bir kez bağlanın).');
+        return;
+      }
+      localStorage.setItem('qr_pc_mac', mac);
+      if (window.AndroidWoL && typeof window.AndroidWoL.wake === 'function') {
+        const res = window.AndroidWoL.wake(mac);
+        showToast(res || 'PC açma sinyali gönderildi!');
+      } else {
+        showToast('WoL sinyali için güncel Android APK gerekir.');
+      }
+    }
+    document.getElementById('wolBtn').addEventListener('click', triggerWol);
+    document.getElementById('wolPairBtn').addEventListener('click', triggerWol);
+    document.getElementById('restartBtn').addEventListener('click', () => {
+      if (confirm('Bilgisayar yeniden başlatılsın mı?')) sendAction('restart');
+    });
+    document.getElementById('shutdownBtn').addEventListener('click', () => {
+      if (confirm('Bilgisayar tamamen kapatılsın mı?')) sendAction('shutdown');
+    });
     els.disconnectBtn.addEventListener('click', () => sendAction('disconnect'));
 
     window.addEventListener('load', () => {
       if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
       if (state.baseUrl) els.serverInput.value = state.baseUrl;
+      const savedMac = localStorage.getItem('qr_pc_mac');
+      if (savedMac && document.getElementById('wolMacInput')) document.getElementById('wolMacInput').value = savedMac;
       const params = new URLSearchParams(window.location.search);
       const pairToken = params.get('pair');
       if (pairToken) {
