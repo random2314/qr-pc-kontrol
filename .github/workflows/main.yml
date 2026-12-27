@@ -22,7 +22,7 @@ jobs:
         run: |
           npm install
           npx cap add android
-      - name: Kamera, yerel HTTPS ve WoL (PC Ac) ayari
+      - name: Kamera, yerel HTTPS, Tailscale ve WoL (PC Ac) ayari
         working-directory: qr_pc_kontrol
         run: |
           cat << 'EOF' > android/app/src/main/java/com/qrpckontrol/app/MainActivity.java
@@ -92,9 +92,9 @@ jobs:
                           @Override
                           public void onReceivedSslError(WebView view, SslErrorHandler handler, SslError error) {
                               String url = error.getUrl() != null ? error.getUrl() : "";
-                              if (url.startsWith("https://192.168.") || url.startsWith("https://10.")
-                                      || url.startsWith("https://172.") || url.startsWith("https://localhost")
-                                      || url.startsWith("https://127.0.0.1")) {
+                              if (url.startsWith("https://192.168.") || url.startsWith("https://100.")
+                                      || url.startsWith("https://10.") || url.startsWith("https://172.")
+                                      || url.startsWith("https://localhost") || url.startsWith("https://127.0.0.1")) {
                                   handler.proceed();
                               } else {
                                   super.onReceivedSslError(view, handler, error);
